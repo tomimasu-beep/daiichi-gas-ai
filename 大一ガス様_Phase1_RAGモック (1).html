@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大一ガス AI Assistant — Phase 1</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0F2744;--navy2:#1E3A5F;
+  --blue:#1B4F8A;--blue2:#143D6E;--blue-l:#E8F0FB;
+  --acc:#F5A623;--acc2:#E09610;
+  --pur:#7B3F9E;--pur-l:#F3E5F5;
+  --grn:#2E7D32;--grn-l:#E8F5E9;
+  --red:#E53935;--red-l:#FFEBEE;
+  --bg:#F4F6FA;--bw:#FFFFFF;
+  --bd:#E2E8F0;
+  --tx:#1A2332;--tm:#6B7F96;
+  --sw:224px;
+}
+body{font-family:'Hiragino Kaku Gothic ProN','Meiryo',sans-serif;font-size:13px;color:var(--tx);background:var(--bg);display:flex;height:100vh;overflow:hidden}
+#sb{width:var(--sw);background:var(--navy);display:flex;flex-direction:column;height:100vh;flex-shrink:0;overflow-y:auto}
+.sb-logo{padding:14px 16px;border-bottom:1px solid var(--navy2);display:flex;align-items:center;gap:9px;flex-shrink:0}
+.sb-logo-ico{width:32px;height:32px;background:var(--acc);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.sb-logo-t{font-size:12px;font-weight:700;color:#fff}.sb-logo-s{font-size:10px;color:#7A9BC0}
+.sb-sec{padding:12px 16px 4px;font-size:10px;font-weight:700;color:var(--acc);letter-spacing:.8px;flex-shrink:0}
+.nav{display:flex;align-items:center;gap:8px;padding:8px 16px;cursor:pointer;color:#B8CCE4;font-size:12px;border-left:3px solid transparent;transition:all .15s;flex-shrink:0}
+.nav:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav.on{background:rgba(245,166,35,.15);color:var(--acc);border-left-color:var(--acc)}
+.nav-badge{margin-left:auto;font-size:9px;background:rgba(245,166,35,.2);color:var(--acc);padding:1px 5px;border-radius:4px}
+.nav-badge.urgent{background:rgba(229,57,53,.25);color:#FF8A80}
+.sb-div{border-top:1px solid var(--navy2);margin:4px 0;flex-shrink:0}
+.sb-reset{margin:8px 12px;flex-shrink:0}
+.sb-reset-btn{width:100%;padding:7px;background:rgba(255,255,255,.07);color:#B8CCE4;border:1px solid var(--navy2);border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit}
+.sb-reset-btn:hover{background:rgba(255,255,255,.12);color:#fff}
+.sb-foot{padding:12px 16px;border-top:1px solid var(--navy2);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.av{width:28px;height:28px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
+.sb-fn{font-size:11px;color:#fff;font-weight:700}.sb-fd{font-size:10px;color:#7A9BC0}
+
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.pg{display:none;flex-direction:column;height:100%;overflow:hidden}
+.pg.on{display:flex}
+.ph{background:var(--bw);border-bottom:1px solid var(--bd);padding:11px 24px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.ph-t{font-size:14px;font-weight:700}.ph-s{font-size:11px;color:var(--tm);margin-top:2px}
+.bdg{display:inline-flex;align-items:center;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700}
+.bdg-b{background:var(--blue-l);color:var(--blue)}.bdg-g{background:var(--grn-l);color:var(--grn)}.bdg-p{background:var(--pur-l);color:var(--pur)}.bdg-o{background:#FFF3E0;color:#E65100}.bdg-r{background:var(--red-l);color:var(--red)}
+
+/* HOME */
+.home-body{flex:1;overflow-y:auto;padding:20px 24px}
+.welcome{background:linear-gradient(135deg,var(--navy),var(--blue2));border-radius:14px;padding:22px;color:#fff;margin-bottom:16px}
+.w-badge{display:inline-block;background:rgba(245,166,35,.2);border:1px solid rgba(245,166,35,.35);color:var(--acc);padding:2px 10px;border-radius:20px;font-size:10px;margin-bottom:10px}
+.w-title{font-size:18px;font-weight:700;margin-bottom:6px}
+.w-desc{font-size:12px;color:rgba(255,255,255,.75);line-height:1.6}
+.w-tags{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.w-tag{background:rgba(255,255,255,.1);color:rgba(255,255,255,.85);padding:3px 10px;border-radius:20px;font-size:10px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.stat{background:var(--bw);border:1px solid var(--bd);border-radius:8px;padding:12px;text-align:center}
+.stat-n{font-size:22px;font-weight:700;color:var(--blue);line-height:1}
+.stat-n.alert{color:var(--red)}
+.stat-l{font-size:10px;color:var(--tm);margin-top:3px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--bw);border:1px solid var(--bd);border-radius:12px;padding:16px;cursor:pointer;transition:all .15s}
+.card:hover{border-color:var(--blue);box-shadow:0 4px 16px rgba(27,79,138,.12);transform:translateY(-1px)}
+.card-ph{font-size:10px;font-weight:700;color:var(--tm);margin-bottom:8px}
+.card-ph.p1{color:var(--blue)}.card-ph.p2{color:var(--red)}.card-ph.p3{color:var(--pur)}
+.card-ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:10px}
+.card-ico.bl{background:var(--blue-l)}.card-ico.gr{background:var(--grn-l)}.card-ico.pu{background:var(--pur-l)}.card-ico.re{background:var(--red-l)}.card-ico.gy{background:var(--bg)}
+.card-t{font-size:13px;font-weight:700;margin-bottom:4px}
+.card-d{font-size:11px;color:var(--tm);line-height:1.5;margin-bottom:10px}
+.card-btn{display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:6px;border:none;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit}
+.card-btn.pr{background:var(--blue);color:#fff}.card-btn.pp{background:var(--pur);color:#fff}.card-btn.pg{background:var(--grn);color:#fff}.card-btn.po{background:var(--red);color:#fff}
+
+/* CHAT */
+.chat-hd{background:var(--bw);border-bottom:1px solid var(--bd);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px 24px;display:flex;flex-direction:column;gap:12px;background:var(--bg)}
+.cwel{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;text-align:center;padding:24px}
+.cwel-ico{font-size:40px;opacity:.3;margin-bottom:10px}
+.cwel-t{font-size:14px;font-weight:700;margin-bottom:6px}
+.cwel-s{font-size:12px;color:var(--tm);line-height:1.6;margin-bottom:14px}
+.suggs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px}
+.sugg{background:var(--bw);border:1px solid var(--bd);border-radius:20px;padding:6px 14px;font-size:11px;cursor:pointer;color:var(--tx);font-family:inherit;transition:all .15s}
+.sugg:hover{border-color:var(--blue);background:var(--blue-l);color:var(--blue)}
+.sugg.urgent{border-color:#FFCDD2;color:var(--red)}
+.sugg.urgent:hover{border-color:var(--red);background:var(--red-l)}
+.mrow{display:flex;gap:8px;max-width:720px;width:100%}
+.mrow.u{flex-direction:row-reverse;margin-left:auto}
+.mav{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;color:#fff}
+.mb{padding:10px 14px;border-radius:10px;font-size:12px;line-height:1.7;max-width:640px}
+.mb.ai{background:var(--bw);border:1px solid var(--bd);border-radius:2px 10px 10px 10px}
+.mb.u{background:var(--blue);color:#fff;border-radius:10px 2px 10px 10px}
+.mb .ref{margin-top:7px;padding-top:6px;border-top:1px solid var(--bd);font-size:10px;color:var(--tm)}
+.mb .ref-it{display:inline-flex;background:var(--blue-l);color:var(--blue);padding:1px 6px;border-radius:3px;font-size:10px}
+.mb .esc-box{margin-top:9px;background:var(--red-l);border:1px solid #FFCDD2;border-radius:8px;padding:10px 12px;font-size:11px;color:var(--red);line-height:1.6}
+.mb .esc-box .esc-t{font-weight:700;margin-bottom:3px;display:flex;align-items:center;gap:5px}
+.fb-wrap{display:flex;align-items:center;gap:6px;margin-top:7px;flex-wrap:wrap}
+.fb-lbl{font-size:10px;color:var(--tm)}
+.fb-btn{display:inline-flex;align-items:center;gap:3px;padding:3px 10px;border-radius:20px;border:1px solid var(--bd);background:var(--bw);font-size:11px;cursor:pointer;color:var(--tm);font-family:inherit;transition:all .15s}
+.fb-btn:hover{border-color:var(--blue);color:var(--blue)}
+.fb-btn.good.on{background:var(--grn-l);border-color:var(--grn);color:var(--grn)}
+.fb-btn.bad.on{background:var(--red-l);border-color:var(--red);color:var(--red)}
+.fb-btn.locked{opacity:.5;cursor:default;pointer-events:none}
+.typing{display:flex;gap:4px;align-items:center;padding:6px 0}
+.dot{width:6px;height:6px;background:var(--blue);border-radius:50%;animation:bounce 1.2s infinite;opacity:.5}
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+.chat-ft{background:var(--bw);border-top:1px solid var(--bd);padding:12px 24px;flex-shrink:0}
+.chat-row{display:flex;gap:8px;align-items:flex-end}
+.chat-in{flex:1;border:1px solid var(--bd);border-radius:8px;padding:8px 12px;font-size:12px;resize:none;outline:none;font-family:inherit;min-height:38px;max-height:100px;transition:border .2s;background:var(--bw);color:var(--tx)}
+.chat-in:focus{border-color:var(--blue)}
+.send-btn{width:38px;height:38px;background:var(--blue);border:none;border-radius:8px;color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .15s}
+.send-btn:hover{opacity:.88}.send-btn:disabled{opacity:.4;cursor:not-allowed}
+.chat-hint{font-size:10px;color:var(--tm);text-align:center;margin-top:6px}
+
+/* SAFETY (保安エスカレーション) */
+.safety-body{flex:1;overflow-y:auto;padding:16px 24px}
+.safety-tabs{display:flex;gap:3px;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:3px;margin-bottom:14px;width:fit-content}
+.sftab{padding:7px 16px;border-radius:6px;border:none;background:none;font-size:11px;font-weight:700;color:var(--tm);cursor:pointer;font-family:inherit;transition:all .15s}
+.sftab.on{background:var(--bw);color:var(--red);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.alert-card{background:var(--bw);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;margin-bottom:10px;border-left:4px solid var(--bd)}
+.alert-card.lv-high{border-left-color:var(--red)}
+.alert-card.lv-mid{border-left-color:var(--acc)}
+.alert-card.lv-done{border-left-color:var(--grn);opacity:.7}
+.alert-hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.alert-lv{font-size:10px;font-weight:700;padding:2px 9px;border-radius:20px}
+.alert-lv.high{background:var(--red-l);color:var(--red)}
+.alert-lv.mid{background:#FFF3E0;color:#E65100}
+.alert-lv.done{background:var(--grn-l);color:var(--grn)}
+.alert-cust{font-size:13px;font-weight:700}
+.alert-time{font-size:10px;color:var(--tm);margin-left:auto}
+.alert-body{font-size:12px;line-height:1.6;color:var(--tx);margin-bottom:10px}
+.alert-meta{display:flex;gap:14px;font-size:11px;color:var(--tm);margin-bottom:10px;flex-wrap:wrap}
+.alert-meta b{color:var(--tx)}
+.alert-case{background:var(--bg);border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:11px;line-height:1.6}
+.alert-case-t{font-weight:700;color:var(--tm);margin-bottom:4px;display:flex;align-items:center;gap:4px}
+.alert-acts{display:flex;gap:6px}
+.albtn{padding:6px 13px;border-radius:6px;border:none;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit}
+.albtn.p{background:var(--red);color:#fff}
+.albtn.s{background:var(--bw);color:var(--tm);border:1px solid var(--bd)}
+.albtn.g{background:var(--grn);color:#fff}
+.albtn:disabled{opacity:.45;cursor:default}
+
+/* SUIKAN (設備交換提案) */
+.suikan-body{flex:1;overflow-y:auto;padding:16px 24px}
+.suikan-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.sk-stat{background:var(--bw);border:1px solid var(--bd);border-radius:8px;padding:12px;text-align:center}
+.sk-stat-n{font-size:20px;font-weight:700;color:var(--pur)}
+.sk-stat-l{font-size:10px;color:var(--tm);margin-top:2px}
+.sk-flow{background:var(--bw);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.sk-flow-t{font-size:11px;font-weight:700;color:var(--tm);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.sk-flow-steps{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sk-flow-step{flex:1;min-width:110px;background:var(--bg);border-radius:8px;padding:9px 10px;font-size:10.5px;line-height:1.5;text-align:center}
+.sk-flow-arrow{color:var(--tm);font-size:13px;flex-shrink:0}
+.sk-list-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sk-list-t{font-size:12px;font-weight:700}
+.sk-sort{font-size:11px;color:var(--tm)}
+.sk-card{background:var(--bw);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;margin-bottom:10px;display:flex;gap:14px;align-items:flex-start}
+.sk-rank{width:30px;height:30px;border-radius:50%;background:var(--pur-l);color:var(--pur);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.sk-rank.r1{background:#FFF3E0;color:#E65100}
+.sk-rank.r2{background:var(--pur-l);color:var(--pur)}
+.sk-main{flex:1;min-width:0}
+.sk-cust-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.sk-cust{font-size:13px;font-weight:700}
+.sk-score{font-size:11px;font-weight:700;color:#fff;background:var(--pur);padding:2px 9px;border-radius:20px;margin-left:auto}
+.sk-tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.sk-tag{background:var(--bg);color:var(--tm);padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;border:1px solid var(--bd)}
+.sk-tag.hit{background:var(--pur-l);color:var(--pur);border-color:#E1BEE7}
+.sk-reason{font-size:11px;color:var(--tm);line-height:1.6;background:var(--bg);border-radius:6px;padding:8px 10px;margin-bottom:8px}
+.sk-acts{display:flex;gap:6px}
+.skbtn{padding:5px 12px;border-radius:6px;border:none;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit}
+.skbtn.p{background:var(--pur);color:#fff}
+.skbtn.s{background:var(--bw);color:var(--tm);border:1px solid var(--bd)}
+.skbtn:disabled{opacity:.45;cursor:default}
+
+/* KNOW */
+.know-body{flex:1;overflow-y:auto;padding:16px 24px}
+.kstats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.kstat{background:var(--bw);border:1px solid var(--bd);border-radius:8px;padding:12px;display:flex;align-items:center;gap:10px}
+.kstat-ico{font-size:22px;flex-shrink:0}.kstat-n{font-size:20px;font-weight:700;color:var(--blue)}.kstat-l{font-size:10px;color:var(--tm)}
+.up-area{border:2px dashed var(--bd);border-radius:8px;padding:24px;text-align:center;color:var(--tm);cursor:pointer;margin-bottom:14px;transition:all .2s}
+.up-area:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-l)}
+.up-ico{font-size:28px;margin-bottom:6px}.up-t{font-size:12px;font-weight:700}.up-s{font-size:10px;margin-top:2px}
+.sec-t{font-size:11px;font-weight:700;color:var(--tm);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.sec-t::after{content:'';flex:1;height:1px;background:var(--bd)}
+.doc{background:var(--bw);border:1px solid var(--bd);border-radius:8px;padding:11px 14px;display:flex;align-items:center;gap:12px;margin-bottom:8px;transition:border .15s}
+.doc:hover{border-color:var(--blue)}
+.doc-ico{font-size:22px;flex-shrink:0}.doc-info{flex:1;min-width:0}
+.doc-n{font-size:12px;font-weight:700;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-m{font-size:10px;color:var(--tm);display:flex;gap:10px}
+.doc-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.doc-tag{background:var(--blue-l);color:var(--blue);padding:1px 6px;border-radius:3px;font-size:10px;font-weight:700}
+.doc-flag{background:#FFF3E0;color:#E65100;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:700}
+.doc-acts{display:flex;gap:5px;flex-shrink:0}
+.dbtn{padding:4px 10px;border-radius:5px;border:1px solid var(--bd);background:var(--bw);font-size:10px;cursor:pointer;color:var(--tm);font-family:inherit;transition:all .15s}
+.dbtn:hover{border-color:var(--blue);color:var(--blue)}
+.fb-log-item{background:var(--bw);border:1px solid var(--bd);border-radius:8px;padding:12px 14px;margin-bottom:8px}
+.fb-log-item.bad{border-left:4px solid var(--red)}.fb-log-item.good{border-left:4px solid var(--grn)}
+.fb-log-hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.fb-log-type{font-size:11px;font-weight:700}
+.fb-log-type.bad{color:var(--red)}.fb-log-type.good{color:var(--grn)}
+.fb-log-time{font-size:10px;color:var(--tm);margin-left:auto}
+.fb-log-r{font-size:11px;color:var(--red);font-weight:700}
+.fb-log-status{font-size:10px;padding:2px 8px;border-radius:20px;display:inline-block;margin-top:4px;background:#FFF8E1;color:#E65100}
+.fb-log-empty{font-size:13px;color:var(--tm);text-align:center;padding:24px;background:var(--bg);border-radius:8px}
+
+/* FB MODAL */
+.fb-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2000;align-items:center;justify-content:center}
+.fb-overlay.on{display:flex}
+.fb-modal{background:var(--bw);border-radius:12px;padding:28px;width:420px;max-width:95vw;box-shadow:0 8px 32px rgba(0,0,0,.18)}
+.fb-modal-t{font-size:15px;font-weight:700;margin-bottom:6px}
+.fb-modal-s{font-size:12px;color:var(--tm);margin-bottom:16px;line-height:1.6}
+.fb-reasons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.fb-r{padding:8px 10px;border-radius:6px;border:1px solid var(--bd);background:var(--bw);font-size:12px;cursor:pointer;text-align:left;color:var(--tx);font-family:inherit;transition:all .15s}
+.fb-r:hover{border-color:var(--red);background:var(--red-l);color:var(--red)}
+.fb-r.on{border-color:var(--red);background:var(--red-l);color:var(--red);font-weight:700}
+.fb-clbl{font-size:12px;font-weight:700;margin-bottom:6px}
+.fb-cin{width:100%;padding:8px 12px;border:1px solid var(--bd);border-radius:6px;font-size:12px;resize:none;outline:none;font-family:inherit;min-height:70px;transition:border .2s}
+.fb-cin:focus{border-color:var(--red)}
+.fb-mfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.fb-cancel{padding:7px 18px;border-radius:6px;border:1px solid var(--bd);background:var(--bw);font-size:13px;cursor:pointer;color:var(--tm);font-family:inherit}
+.fb-submit{padding:7px 18px;border-radius:6px;border:none;background:var(--red);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.fb-submit:disabled{opacity:.4;cursor:not-allowed}
+.fb-submit:hover:not(:disabled){opacity:.88}
+
+/* CASE DETAIL MODAL */
+.cd-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2000;align-items:center;justify-content:center}
+.cd-overlay.on{display:flex}
+.cd-modal{background:var(--bw);border-radius:12px;width:480px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.18)}
+.cd-hd{background:var(--red);color:#fff;padding:16px 20px;position:sticky;top:0}
+.cd-hd-t{font-size:14px;font-weight:700;margin-bottom:3px}
+.cd-hd-s{font-size:11px;opacity:.85}
+.cd-bd{padding:18px 20px}
+.cd-sec{margin-bottom:14px}
+.cd-sec-t{font-size:11px;font-weight:700;color:var(--tm);margin-bottom:6px}
+.cd-sec-bd{font-size:12px;line-height:1.7}
+.cd-close{position:absolute;top:14px;right:16px;background:rgba(255,255,255,.2);border:none;color:#fff;width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:13px}
+
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(10px);background:#323232;color:#fff;padding:8px 16px;border-radius:6px;font-size:12px;opacity:0;transition:all .25s;z-index:9999;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<div id="sb">
+  <div class="sb-logo">
+    <div class="sb-logo-ico">🔥</div>
+    <div><div class="sb-logo-t">大一ガス AI</div><div class="sb-logo-s">AWS Bedrock</div></div>
+  </div>
+  <div class="sb-sec">Phase 1 — PoC対象範囲</div>
+  <div class="nav on" onclick="showPg('home',this)">🏠 ホーム</div>
+  <div class="nav" onclick="showPg('chatit',this)">💻 IT問い合わせ <span class="nav-badge">PoC</span></div>
+  <div class="sb-div"></div>
+  <div class="sb-sec">将来の拡張範囲</div>
+  <div class="nav" onclick="showPg('chat',this)">💬 社内問い合わせ（全般）</div>
+  <div class="sb-div"></div>
+  <div class="sb-sec">AIエージェント</div>
+  <div class="nav" onclick="showPg('safety',this)">🚨 保安エスカレーション <span class="nav-badge urgent" id="safetyBadge">2</span></div>
+  <div class="nav" onclick="showPg('suikan',this)">🔧 設備交換提案 <span class="nav-badge">NEW</span></div>
+  <div class="sb-div"></div>
+  <div class="sb-sec">管理</div>
+  <div class="nav" onclick="showPg('know',this)">📁 ナレッジ管理</div>
+  <div class="sb-reset"><button class="sb-reset-btn" onclick="resetAll()">🔄 デモをリセット</button></div>
+  <div class="sb-foot">
+    <div class="av">冨</div>
+    <div><div class="sb-fn">冨増 諒佑</div><div class="sb-fd">営業部</div></div>
+  </div>
+</div>
+
+<div id="main">
+
+  <!-- HOME -->
+  <div class="pg on" id="pg-home">
+    <div class="home-body">
+      <div class="welcome">
+        <div class="w-badge">🔒 AWS Bedrock × クラブネッツ — PoC（概念実証）デモ</div>
+        <div class="w-title">大一ガス AI Assistant</div>
+        <div class="w-desc">まずはIT部門への問い合わせ対応からPoCとして開始し、効果を確認しながら保安・人事・顧客対応など全社的な領域へ拡張していく構成です。同じRAG基盤の上で、保安アラートの自動検知・設備交換の見込み顧客抽出までを将来的に一本化できます。</div>
+        <div class="w-tags">
+          <span class="w-tag">🔐 AWS閉域環境</span>
+          <span class="w-tag">💻 IT問い合わせ（PoCスコープ）</span>
+          <span class="w-tag">🚨 異常検知エージェント</span>
+          <span class="w-tag">🔧 設備交換提案エージェント</span>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="stat-n">183</div><div class="stat-l">今月の問い合わせ対応</div></div>
+        <div class="stat"><div class="stat-n">78%</div><div class="stat-l">自己解決率</div></div>
+        <div class="stat"><div class="stat-n alert">2</div><div class="stat-l">本日の保安アラート</div></div>
+        <div class="stat"><div class="stat-n">56h</div><div class="stat-l">月間 削減工数（IT・保安・人事総務）</div></div>
+      </div>
+      <div class="cards">
+        <div class="card" onclick="showPg('chatit',null)" style="grid-column:1/-1;border-color:var(--blue);box-shadow:0 4px 16px rgba(27,79,138,.10)">
+          <div class="card-ph p1">🎯 PoC対象範囲 — まずはここから</div>
+          <div class="card-ico bl">💻</div>
+          <div class="card-t">IT問い合わせチャット</div>
+          <div class="card-d">システムの操作方法・トラブル対応、パスワード・権限申請、社内ツールの使い方など、IT担当者への問い合わせをAIが即答します。今回のPoCはこの範囲を中心にご確認いただきます。</div>
+          <button class="card-btn pr">試す →</button>
+        </div>
+        <div class="card" onclick="showPg('chat',null)">
+          <div class="card-ph p2">将来の拡張範囲 — 同じ基盤で展開</div>
+          <div class="card-ico gy">💬</div>
+          <div class="card-t">社内問い合わせ（全般）</div>
+          <div class="card-d">保安規程・設備マニュアル・人事規程・顧客対応など、IT以外の領域にも同じ基盤でそのまま拡張できます。</div>
+          <button class="card-btn pr" style="background:var(--tm)">将来像を見る →</button>
+        </div>
+        <div class="card" onclick="showPg('safety',null)">
+          <div class="card-ph p2">AIエージェント — 異常使用量検知</div>
+          <div class="card-ico re">🚨</div>
+          <div class="card-t">保安エスカレーション</div>
+          <div class="card-d">使用量の急増・ゼロ継続をAIが24時間監視。ガス漏れ疑い・高齢者世帯の見守りを保安担当に即時アラート。</div>
+          <button class="card-btn po">試す →</button>
+        </div>
+        <div class="card" onclick="showPg('suikan',null)">
+          <div class="card-ph p3">AIエージェント — 設備交換提案</div>
+          <div class="card-ico pu">🔧</div>
+          <div class="card-t">設備交換提案エージェント</div>
+          <div class="card-d">設置年数・使用状況からAIが交換時期をスコアリング。最優先で動くべき顧客を営業担当に自動通知。</div>
+          <button class="card-btn pp">試す →</button>
+        </div>
+        <div class="card" onclick="showPg('know',null)">
+          <div class="card-ph p1">管理 — ナレッジの鮮度管理</div>
+          <div class="card-ico gy">📁</div>
+          <div class="card-t">ナレッジ管理</div>
+          <div class="card-d">保安規程・マニュアルの登録・更新。S3との同期でRAGに即反映。フィードバックも一元管理できます。</div>
+          <button class="card-btn pr">試す →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAT: IT問い合わせ（PoC対象） -->
+  <div class="pg" id="pg-chatit">
+    <div class="chat-hd">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:14px;font-weight:700">💻 IT問い合わせチャット</span>
+        <span class="bdg bdg-b">PoC対象範囲</span>
+      </div>
+    </div>
+    <div class="chat-msgs" id="chat-msgs-it">
+      <div class="cwel" id="cwel-it">
+        <div class="cwel-ico">💻</div>
+        <div class="cwel-t">ITに関することは何でもお聞きください</div>
+        <div class="cwel-s">システムの操作方法・トラブル対応、パスワード・権限申請、社内ツールの使い方など。IT担当者への問い合わせをAIが即座にお答えします。</div>
+        <div class="suggs">
+          <button class="sugg" onclick="cs('it','グループウェアにログインできません。パスワードを忘れてしまいました')">パスワードを忘れた（ログイン不可）</button>
+          <button class="sugg" onclick="cs('it','新しく入社した社員のアカウント発行と権限設定の手順を教えてください')">新入社員のアカウント発行</button>
+          <button class="sugg" onclick="cs('it','複合機でスキャンしたPDFをメールに添付する方法を教えてください')">複合機の使い方（スキャン）</button>
+          <button class="sugg" onclick="cs('it','VPN接続ができません。自宅から社内システムに繋がらない')">VPN接続トラブル</button>
+          <button class="sugg" onclick="cs('it','共有フォルダの閲覧権限を追加してほしいです')">共有フォルダの権限申請</button>
+        </div>
+      </div>
+    </div>
+    <div class="chat-ft">
+      <div class="chat-row">
+        <textarea class="chat-in" id="chat-in-it" placeholder="ITに関することを質問してください..." rows="1" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sc('it')}" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,100)+'px'"></textarea>
+        <button class="send-btn" id="chat-send-it" onclick="sc('it')">➤</button>
+      </div>
+      <div class="chat-hint">🔒 AWS閉域環境で処理 — 社外に情報は出ません</div>
+    </div>
+  </div>
+
+  <!-- CHAT: 社内問い合わせ（全般・将来拡張） -->
+  <div class="pg" id="pg-chat">
+    <div class="chat-hd">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:14px;font-weight:700">💬 社内問い合わせチャット（全般）</span>
+        <span class="bdg bdg-p">将来の拡張範囲</span>
+      </div>
+    </div>
+    <div class="chat-msgs" id="chat-msgs-gen">
+      <div class="cwel" id="cwel-gen">
+        <div class="cwel-ico">🧠</div>
+        <div class="cwel-t">何でもお聞きください</div>
+        <div class="cwel-s">保安規程・設備マニュアル・社内規程・申請手順など。誰が聞いても同じ正確な情報が、出典付きで即座に返ってきます。<br><span style="color:var(--pur);font-weight:700">※ PoCではIT問い合わせを中心にご確認いただき、効果検証の上でこの範囲へ拡張していきます。</span></div>
+        <div class="suggs">
+          <button class="sugg urgent" onclick="cs('gen','ガスメーターにエラーコードE-03が出ています。どう対応すればいいですか？')">⚠ ガスメーターのエラー対応</button>
+          <button class="sugg" onclick="cs('gen','給湯器の定期点検で確認すべき項目を教えてください')">給湯器の定期点検手順</button>
+          <button class="sugg" onclick="cs('gen','液化石油ガス法の改正で保安業務の報告義務が変わったと聞きました')">法令改正の対応状況</button>
+          <button class="sugg" onclick="cs('gen','お客様からガス代が急に高くなったという連絡がありました')">料金急増のお問い合わせ対応</button>
+          <button class="sugg" onclick="cs('gen','有給休暇を取りたいのですが申請方法を教えてください')">有給休暇の申請方法</button>
+        </div>
+      </div>
+    </div>
+    <div class="chat-ft">
+      <div class="chat-row">
+        <textarea class="chat-in" id="chat-in-gen" placeholder="保安・設備・規程について質問してください..." rows="1" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sc('gen')}" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,100)+'px'"></textarea>
+        <button class="send-btn" id="chat-send-gen" onclick="sc('gen')">➤</button>
+      </div>
+      <div class="chat-hint">🔒 AWS閉域環境で処理 — 社外に情報は出ません</div>
+    </div>
+  </div>
+
+  <!-- SAFETY -->
+  <div class="pg" id="pg-safety">
+    <div class="ph">
+      <div><div class="ph-t">🚨 保安エスカレーション</div><div class="ph-s">異常使用量検知エージェント — 使用量データを毎日自動監視し、ガス漏れ疑い・高齢者世帯の見守りを保安担当に即時アラート</div></div>
+      <span class="bdg bdg-r">🔄 24時間365日 自動監視中</span>
+    </div>
+    <div class="safety-body">
+      <div class="safety-tabs">
+        <button class="sftab on" onclick="sftab('active',this)">対応待ち <span id="sfCountActive">2</span></button>
+        <button class="sftab" onclick="sftab('done',this)">対応済み</button>
+      </div>
+
+      <div id="sftab-active">
+        <div class="alert-card lv-high" id="alertA">
+          <div class="alert-hd">
+            <span class="alert-lv high">🔴 緊急（ガス漏れ疑い）</span>
+            <span class="alert-cust">山田 様邸（松山市・戸建）</span>
+            <span class="alert-time">本日 6:42 検知</span>
+          </div>
+          <div class="alert-body">深夜帯（2:00〜5:00）に通常の約4.8倍のガス使用量を検知しました。漏えいの可能性があるため、現地確認が必要です。</div>
+          <div class="alert-meta">
+            <span>契約：戸建・都市ガス13A</span>
+            <span>平常時使用量：<b>0.8㎥/日</b></span>
+            <span>検知時使用量：<b>3.9㎥/日</b></span>
+          </div>
+          <div class="alert-case">
+            <div class="alert-case-t">📎 RAGが参照した緊急対応マニュアル</div>
+            ① 顧客への架電を試行（応答なし・継続中）<br>② 一定時間応答がない場合、現地急行の手配を推奨<br>③ 現地ではガス漏れ検知器による確認を実施
+          </div>
+          <div class="alert-acts">
+            <button class="albtn p" onclick="resolveAlert('alertA','high')">対応完了にする</button>
+            <button class="albtn s" onclick="openCase('A')">類似ケースを見る</button>
+          </div>
+        </div>
+
+        <div class="alert-card lv-mid" id="alertB">
+          <div class="alert-hd">
+            <span class="alert-lv mid">🟡 要確認（使用量ゼロ継続）</span>
+            <span class="alert-cust">佐藤 様邸（松山市・単身高齢者世帯）</span>
+            <span class="alert-time">本日 9:15 検知</span>
+          </div>
+          <div class="alert-body">過去5日間、ガス使用量が0㎥で継続しています。安否確認が必要な高齢者世帯として登録されているため、見守りの観点からご確認をお願いします。</div>
+          <div class="alert-meta">
+            <span>契約：戸建・都市ガス13A</span>
+            <span>平常時使用量：<b>1.2㎥/日</b></span>
+            <span>直近5日間：<b>0㎥/日</b></span>
+          </div>
+          <div class="alert-case">
+            <div class="alert-case-t">📎 RAGが参照した緊急対応マニュアル</div>
+            ① ご家族・地域包括支援センターへの確認を推奨<br>② 安否に懸念がある場合は自治体の見守り窓口と連携<br>③ ご旅行・長期不在の可能性も考慮し、まず架電確認
+          </div>
+          <div class="alert-acts">
+            <button class="albtn p" onclick="resolveAlert('alertB','mid')">対応完了にする</button>
+            <button class="albtn s" onclick="openCase('B')">類似ケースを見る</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="sftab-done" style="display:none">
+        <div class="alert-card lv-done">
+          <div class="alert-hd">
+            <span class="alert-lv done">✅ 対応済み</span>
+            <span class="alert-cust">鈴木 様邸（今治市・戸建）</span>
+            <span class="alert-time">6月20日 14:20 検知 → 15:05 対応完了</span>
+          </div>
+          <div class="alert-body">使用量急増を検知。現地確認の結果、給湯器の経年劣化による微小なガス漏れと判明。緊急止栓・修理対応済み。</div>
+          <div class="alert-acts"><span style="font-size:11px;color:var(--tm)">対応者：保安部 内線201　/　現地到着まで18分</span></div>
+        </div>
+        <div class="alert-card lv-done">
+          <div class="alert-hd">
+            <span class="alert-lv done">✅ 対応済み</span>
+            <span class="alert-cust">高橋 様邸（松山市・単身高齢者世帯）</span>
+            <span class="alert-time">6月18日 9:30 検知 → 11:40 対応完了</span>
+          </div>
+          <div class="alert-body">使用量ゼロ継続を検知。ご家族に確認したところ、ご旅行で3日間不在であったことが判明。安否に問題なし。</div>
+          <div class="alert-acts"><span style="font-size:11px;color:var(--tm)">対応者：お客様サービス部 内線305</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUIKAN -->
+  <div class="pg" id="pg-suikan">
+    <div class="ph">
+      <div><div class="ph-t">🔧 設備交換提案エージェント</div><div class="ph-s">設置年数・使用状況をAIが分析し、交換時期が来た顧客をスコアリング。営業担当への商談リストを自動生成</div></div>
+      <button style="padding:6px 14px;background:var(--pur);color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit" onclick="toast('最新の設置年数データでスコアを再計算しました')">🔄 スコアを再計算</button>
+    </div>
+    <div class="suikan-body">
+      <div class="suikan-summary">
+        <div class="sk-stat"><div class="sk-stat-n">1,842</div><div class="sk-stat-l">スキャン対象顧客数</div></div>
+        <div class="sk-stat"><div class="sk-stat-n">126</div><div class="sk-stat-l">交換推奨時期 該当者</div></div>
+        <div class="sk-stat"><div class="sk-stat-n">18</div><div class="sk-stat-l">最優先商談リスト</div></div>
+        <div class="sk-stat"><div class="sk-stat-n">¥2.1M</div><div class="sk-stat-l">今月の想定商談額</div></div>
+      </div>
+
+      <div class="sk-flow">
+        <div class="sk-flow-t">📊 データ活用フロー</div>
+        <div class="sk-flow-steps">
+          <div class="sk-flow-step">設置年数データを<br>定期スキャン</div>
+          <div class="sk-flow-arrow">→</div>
+          <div class="sk-flow-step">RAGの「機種別推奨<br>交換年数」と照合</div>
+          <div class="sk-flow-arrow">→</div>
+          <div class="sk-flow-step">LINEアンケート結果と<br>あわせてスコアリング</div>
+          <div class="sk-flow-arrow">→</div>
+          <div class="sk-flow-step">営業担当に<br>商談リストを自動通知</div>
+        </div>
+      </div>
+
+      <div class="sk-list-hd">
+        <div class="sk-list-t">🏆 今週アプローチすべき顧客（スコア順）</div>
+        <div class="sk-sort">スコアが高いほど、交換提案への反応が見込めます</div>
+      </div>
+
+      <div class="sk-card">
+        <div class="sk-rank r1">1</div>
+        <div class="sk-main">
+          <div class="sk-cust-row">
+            <span class="sk-cust">田中 様邸（今治市・戸建）</span>
+            <span class="sk-score">スコア 92</span>
+          </div>
+          <div class="sk-tags">
+            <span class="sk-tag hit">給湯器15年使用</span>
+            <span class="sk-tag hit">ガス代 平均比+18%</span>
+            <span class="sk-tag hit">持ち家</span>
+            <span class="sk-tag">アンケート回答済み</span>
+          </div>
+          <div class="sk-reason">📎 RAGによる推奨理由：給湯器の標準使用期間（10年）を大きく超過。アンケートで「お湯の温まりが遅い」と回答あり＝効率低下のサイン。エコジョーズへの交換でガス代最大15%削減を提案できます。</div>
+          <div class="sk-acts">
+            <button class="skbtn p" onclick="assignSk(this,'田中様邸')">営業担当に割り当てる</button>
+            <button class="skbtn s" onclick="toast('提案資料（エコジョーズ訴求）を表示します')">提案資料を見る</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sk-card">
+        <div class="sk-rank r1">2</div>
+        <div class="sk-main">
+          <div class="sk-cust-row">
+            <span class="sk-cust">小林 様邸（松山市・戸建）</span>
+            <span class="sk-score">スコア 88</span>
+          </div>
+          <div class="sk-tags">
+            <span class="sk-tag hit">給湯器13年使用</span>
+            <span class="sk-tag hit">ガス代 平均比+12%</span>
+            <span class="sk-tag hit">持ち家</span>
+          </div>
+          <div class="sk-reason">📎 RAGによる推奨理由：標準使用期間を超過し、ガス代も平均より高い傾向。築年数・家族構成（4人家族）からも大型エコジョーズへの需要が見込めます。</div>
+          <div class="sk-acts">
+            <button class="skbtn p" onclick="assignSk(this,'小林様邸')">営業担当に割り当てる</button>
+            <button class="skbtn s" onclick="toast('提案資料（エコジョーズ訴求）を表示します')">提案資料を見る</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sk-card">
+        <div class="sk-rank r2">3</div>
+        <div class="sk-main">
+          <div class="sk-cust-row">
+            <span class="sk-cust">中村 様邸（今治市・マンション）</span>
+            <span class="sk-score">スコア 74</span>
+          </div>
+          <div class="sk-tags">
+            <span class="sk-tag hit">給湯器11年使用</span>
+            <span class="sk-tag">ガス代 平均比並み</span>
+            <span class="sk-tag">賃貸</span>
+          </div>
+          <div class="sk-reason">📎 RAGによる推奨理由：使用年数は超過しているものの賃貸契約のため、管理会社・オーナー経由でのご案内が必要です。</div>
+          <div class="sk-acts">
+            <button class="skbtn p" onclick="assignSk(this,'中村様邸')">営業担当に割り当てる</button>
+            <button class="skbtn s" onclick="toast('提案資料（エコジョーズ訴求）を表示します')">提案資料を見る</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KNOW -->
+  <div class="pg" id="pg-know">
+    <div class="ph">
+      <div><div class="ph-t">📁 ナレッジ管理</div><div class="ph-s">保安規程・社内規程・マニュアルの登録・管理。S3との同期でRAGに反映されます。</div></div>
+      <button style="padding:6px 14px;background:var(--blue);color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit" onclick="toast('S3とKnowledge Baseを同期しました')">🔄 S3同期</button>
+    </div>
+    <div class="know-body">
+      <div class="kstats">
+        <div class="kstat"><div class="kstat-ico">📄</div><div><div class="kstat-n">38</div><div class="kstat-l">登録ドキュメント数</div></div></div>
+        <div class="kstat"><div class="kstat-ico">✅</div><div><div class="kstat-n">36</div><div class="kstat-l">同期済み</div></div></div>
+        <div class="kstat"><div class="kstat-ico">⚠️</div><div><div class="kstat-n">2</div><div class="kstat-l">要確認フラグ</div></div></div>
+      </div>
+      <div class="up-area" onclick="toast('ファイルを選択してください（デモ）')"><div class="up-ico">☁️</div><div class="up-t">ドラッグ＆ドロップ、またはクリックしてアップロード</div><div class="up-s">PDF・Word・Excel対応</div></div>
+      <div class="sec-t">登録済みドキュメント</div>
+      <div class="doc"><div class="doc-ico">🔥</div><div class="doc-info"><div class="doc-n">ガスメーター保安マニュアル.pdf</div><div class="doc-m"><span>更新日：2026/03/05</span><span>52p</span><span style="color:var(--grn)">✅ 同期済み</span></div><div class="doc-tags"><span class="doc-tag">全社</span><span class="doc-tag">保安</span></div></div><div class="doc-acts"><button class="dbtn" onclick="toast('ダウンロードしました')">DL</button><button class="dbtn" onclick="toast('更新しました')">更新</button></div></div>
+      <div class="doc"><div class="doc-ico">🛠️</div><div class="doc-info"><div class="doc-n">給湯器定期点検マニュアル.pdf</div><div class="doc-m"><span>更新日：2025/10/12</span><span>38p</span><span style="color:var(--grn)">✅ 同期済み</span></div><div class="doc-tags"><span class="doc-tag">保安</span><span class="doc-tag">技術</span></div></div><div class="doc-acts"><button class="dbtn" onclick="toast('ダウンロードしました')">DL</button><button class="dbtn" onclick="toast('更新しました')">更新</button></div></div>
+      <div class="doc"><div class="doc-ico">📘</div><div class="doc-info"><div class="doc-n">2026年度 法令改正対応資料.pdf</div><div class="doc-m"><span>更新日：2026/03/15</span><span>24p</span><span style="color:var(--grn)">✅ 同期済み</span></div><div class="doc-tags"><span class="doc-tag">全社</span><span class="doc-tag">保安部作成</span></div></div><div class="doc-acts"><button class="dbtn" onclick="toast('ダウンロードしました')">DL</button><button class="dbtn" onclick="toast('更新しました')">更新</button></div></div>
+      <div class="doc"><div class="doc-ico">📗</div><div class="doc-info"><div class="doc-n">顧客対応マニュアル_お問い合わせ対応編.pdf</div><div class="doc-m"><span>更新日：2026/01/20</span><span>30p</span><span style="color:var(--grn)">✅ 同期済み</span></div><div class="doc-tags"><span class="doc-tag">営業</span><span class="doc-tag">コールセンター</span></div></div><div class="doc-acts"><button class="dbtn" onclick="toast('ダウンロードしました')">DL</button><button class="dbtn" onclick="toast('更新しました')">更新</button></div></div>
+      <div class="doc"><div class="doc-ico">📕</div><div class="doc-info"><div class="doc-n">緊急対応マニュアル（保安センター用）.pdf</div><div class="doc-m"><span>更新日：2025/05/01</span><span>18p</span><span style="color:var(--red)">⚠️ 要確認（1年経過）</span></div><div class="doc-tags"><span class="doc-tag">保安</span></div><div class="doc-tags"><span class="doc-flag">⚠️ 要確認フラグ</span></div></div><div class="doc-acts"><button class="dbtn" onclick="toast('ダウンロードしました')">DL</button><button class="dbtn" onclick="toast('更新しました')">更新</button><button class="dbtn" style="color:var(--grn);border-color:var(--grn)" onclick="toast('有効として確認しました')">有効</button></div></div>
+      <div class="doc"><div class="doc-ico">📙</div><div class="doc-info"><div class="doc-n">就業規則_2026年版.pdf</div><div class="doc-m"><span>更新日：2026/04/01</span><span>44p</span><span style="color:var(--grn)">✅ 同期済み</span></div><div class="doc-tags"><span class="doc-tag">全社</span><span class="doc-tag">人事</span></div></div><div class="doc-acts"><button class="dbtn" onclick="toast('ダウンロードしました')">DL</button><button class="dbtn" onclick="toast('更新しました')">更新</button></div></div>
+      <div class="sec-t" style="margin-top:16px">👎 フィードバックログ <span id="fb-log-count" style="background:var(--red-l);color:var(--red);padding:1px 8px;border-radius:20px;font-size:10px;font-weight:700;margin-left:4px">0件</span></div>
+      <div id="fb-log-container"><div class="fb-log-empty" id="fb-log-empty">まだフィードバックはありません。チャット画面で👎ボタンを押すとここに記録されます。</div></div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- FB MODAL -->
+<div class="fb-overlay" id="fb-overlay">
+  <div class="fb-modal">
+    <div class="fb-modal-t">👎 回答の問題を報告する</div>
+    <div class="fb-modal-s">問題の種類を選んでください。フィードバックはナレッジの改善に活用します。<br>ドキュメントの更新は大一ガス様ご担当者が管理画面から行います。</div>
+    <div class="fb-reasons">
+      <button class="fb-r" onclick="selR(this,'情報が古い・更新が必要')">📅 情報が古い・更新が必要</button>
+      <button class="fb-r" onclick="selR(this,'回答が間違っている')">❌ 回答が間違っている</button>
+      <button class="fb-r" onclick="selR(this,'質問に対して的外れ')">🎯 質問に対して的外れ</button>
+      <button class="fb-r" onclick="selR(this,'情報が不足している')">📝 情報が不足している</button>
+      <button class="fb-r" onclick="selR(this,'参照元が見つからない')">🔍 参照元が見つからない</button>
+      <button class="fb-r" onclick="selR(this,'その他')">💬 その他</button>
+    </div>
+    <div class="fb-clbl">詳細・補足（任意）</div>
+    <textarea class="fb-cin" id="fb-cin" placeholder="具体的にどのような問題があったか教えてください..."></textarea>
+    <div class="fb-mfoot">
+      <button class="fb-cancel" onclick="closeFb()">キャンセル</button>
+      <button class="fb-submit" id="fb-submit" onclick="submitFb()" disabled>報告する</button>
+    </div>
+  </div>
+</div>
+
+<!-- CASE DETAIL MODAL -->
+<div class="cd-overlay" id="cdOverlay">
+  <div class="cd-modal">
+    <div class="cd-hd">
+      <button class="cd-close" onclick="closeCase()">✕</button>
+      <div class="cd-hd-t" id="cdTitle">過去の類似ケース</div>
+      <div class="cd-hd-s" id="cdSub">RAGが過去の対応記録から検索しています</div>
+    </div>
+    <div class="cd-bd" id="cdBody"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ===== NAV =====
+function showPg(id,navEl){
+  document.querySelectorAll('.pg').forEach(function(p){p.classList.remove('on')});
+  document.querySelectorAll('.nav').forEach(function(n){n.classList.remove('on')});
+  var pg=document.getElementById('pg-'+id);if(pg)pg.classList.add('on');
+  if(navEl){navEl.classList.add('on');}
+  else{document.querySelectorAll('.nav').forEach(function(n){if(n.getAttribute('onclick')&&n.getAttribute('onclick').indexOf("'"+id+"'")!==-1)n.classList.add('on')});}
+}
+function toast(msg){
+  var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show')},2400);
+}
+
+// ===== CHAT =====
+var chatDB_gen={
+  'メーター':[
+    'ガスメーター保安マニュアルより：\n\nエラーコード E-03 は「ガス流量異常（過大流量）」を示しています。\n\n【即時対応手順】\n① 周辺のガス機器をすべて停止してください\n② メーターの復帰ボタンを押す前に、ガス漏れがないか確認してください\n③ ガス漏れが確認された場合は、直ちに保安センターに連絡\n④ ガス漏れがない場合は、復帰ボタンを3秒間押して復帰操作を実施\n⑤ 復帰後も同エラーが繰り返す場合は、設備担当（内線201）に連絡',
+    'ガスメーター保安マニュアル 第4章 エラーコード一覧（2026年3月版）',
+    true
+  ],
+  '給湯器':[
+    '給湯器定期点検マニュアルより：\n\n【標準点検項目】\n① 外観確認（腐食・変形・損傷の有無）\n② 燃焼状態の確認（炎の色・燃焼音）\n③ 排気口・給気口の詰まり確認\n④ ガス接続部の漏れ確認（検知液使用）\n⑤ 安全装置の動作確認（過熱防止・不完全燃焼防止）\n\n【10年以上経過機器の追加確認事項】\n・熱交換器の腐食・ピンホールの有無（重点確認）\n・お客様への交換推奨のご説明（標準使用期間10年の案内）',
+    '給湯器定期点検マニュアル 第2章（2025年10月版）',
+    false
+  ],
+  '法令':[
+    '2026年度 法令改正対応資料より：\n\n【変更点①】定期保安検査の報告様式変更\n・旧様式 → 新様式（電子申請対応）\n・適用開始：2026年4月1日\n\n【変更点②】緊急時連絡体制の届出義務化\n・24時間対応可能な連絡先の届出が必要\n・届出期限：2026年6月30日\n\n保安部より2026年3月15日付で全部門に通達済みです。詳細は保安部（内線201）にお問い合わせください。',
+    '2026年度法令改正対応資料（保安部作成・2026年3月版）',
+    false
+  ],
+  '料金':[
+    '顧客対応マニュアル お問い合わせ対応編より：\n\n【ガス料金急増のご連絡への対応フロー】\nSTEP1：お客様の状況確認（急増した時期／使用状況の変化／検針票の確認）\nSTEP2：原因の切り分け（精算月か、使用量増加か、料金改定か）\nSTEP3：解決策のご提案（口座振替・電子請求書へのご案内、設備点検のご提案）\n\nお客様により丁寧なご説明が必要な場合は、上長（内線305）にご相談ください。',
+    '顧客対応マニュアル 第5章 お問い合わせ対応（2026年1月版）',
+    false
+  ],
+  '有給':[
+    '就業規則 第28条より：\n\n有給休暇の申請は、取得希望日の3営業日前までに所属長の承認を得た上で、社内システムから申請してください。\n\n【申請手順】\n① 社内システムにログイン\n② 「休暇申請」メニューを選択\n③ 取得日・理由を入力して申請\n④ 所属長の承認後、確認メールが届きます',
+    '就業規則 第28条〜第34条（2026年4月改定版）',
+    false
+  ],
+  'default':['ご質問ありがとうございます。社内規程・保安マニュアルを検索しています...\n\n「ガスメーター」「給湯器」「法令改正」「料金」「有給」などのキーワードで詳細な情報をお伝えできます。',null,false],
+};
+function getAns_gen(q){
+  if(q.indexOf('メーター')!==-1||q.indexOf('E-03')!==-1||q.indexOf('エラー')!==-1)return chatDB_gen['メーター'];
+  if(q.indexOf('給湯器')!==-1||q.indexOf('点検')!==-1)return chatDB_gen['給湯器'];
+  if(q.indexOf('法令')!==-1||q.indexOf('液化石油ガス法')!==-1||q.indexOf('改正')!==-1)return chatDB_gen['法令'];
+  if(q.indexOf('料金')!==-1||q.indexOf('ガス代')!==-1)return chatDB_gen['料金'];
+  if(q.indexOf('有給')!==-1||q.indexOf('休暇')!==-1)return chatDB_gen['有給'];
+  return chatDB_gen['default'];
+}
+
+var chatDB_it={
+  'パスワード':[
+    'パスワードの再設定方法をご案内します：\n\n【ご自身で再設定する場合】\n① ログイン画面の「パスワードをお忘れの方」をクリック\n② 登録メールアドレスを入力\n③ 届いたメールのリンクから新しいパスワードを設定\n\n【メールが届かない・解決しない場合】\nIT担当者がアカウントの一時ロック解除と仮パスワードの発行を行います。本人確認のため、社員番号をお伝えください。',
+    'グループウェア利用ガイド 第2章 ログイン・パスワード（2026年4月版）',
+    false
+  ],
+  'アカウント':[
+    '新入社員のアカウント発行手順をご案内します：\n\n① 人事システムから入社情報を確認\n② グループウェア・メールアカウントを発行\n③ 部署・役職に応じた権限グループに割り当て\n④ 初期パスワードを記載した案内書を作成\n\n標準的な権限グループ：全社共有フォルダ閲覧／所属部署フォルダ編集／メール送受信\n特別な権限（経営情報・人事評価データ等）が必要な場合は、上長の承認が別途必要です。',
+    '社内システム管理規程 第3条（アカウント発行・権限設定）',
+    false
+  ],
+  '複合機':[
+    '複合機でのスキャン→メール添付の手順をご案内します：\n\n① 複合機のタッチパネルで「スキャン」を選択\n② 「スキャンしてメール送信」を選択\n③ 宛先を入力（社内アドレスは短縮ダイヤルからも選択可）\n④ 読み取り設定（カラー／白黒、解像度）を確認\n⑤ スタートボタンを押すとPDFが自動でメール送信されます\n\n複合機の機種によって操作画面が異なる場合があります。型番を教えていただければ詳細な手順をご案内します。',
+    '複合機操作マニュアル（共通機種版・2025年12月版）',
+    false
+  ],
+  'VPN':[
+    'VPN接続トラブルの確認手順をご案内します：\n\n【よくある原因と対処】\n① VPNクライアントが最新版か確認（古いバージョンは接続不可）\n② 自宅のインターネット回線が正常か確認\n③ VPNパスワードの有効期限切れ（90日ごとに更新が必要）\n④ 上記で解決しない場合、IT担当者がリモートで接続ログを確認します\n\nVPNパスワードの有効期限が切れている場合は、社内システムから再発行が可能です。',
+    'リモートアクセス利用マニュアル 第4章 トラブルシューティング',
+    false
+  ],
+  '共有フォルダ':[
+    '共有フォルダの権限申請手順をご案内します：\n\n① 社内システムの「権限申請」フォームを開く\n② 対象フォルダ・必要な権限（閲覧のみ／編集可）を選択\n③ 申請理由を入力\n④ フォルダ管理者（部署の上長）が承認すると、当日〜翌営業日中に反映されます\n\nこのチャットから直接申請することも可能です。申請フォームを開きますか？',
+    '情報システム利用規程 第5条（アクセス権限の管理）',
+    false
+  ],
+  'default':['ご質問ありがとうございます。ITサポート情報を検索しています...\n\n「パスワード」「アカウント発行」「複合機」「VPN」「共有フォルダ」などのキーワードで詳細な情報をお伝えできます。',null,false],
+};
+function getAns_it(q){
+  if(q.indexOf('パスワード')!==-1||q.indexOf('ログイン')!==-1)return chatDB_it['パスワード'];
+  if(q.indexOf('アカウント')!==-1||q.indexOf('入社')!==-1||q.indexOf('権限設定')!==-1)return chatDB_it['アカウント'];
+  if(q.indexOf('複合機')!==-1||q.indexOf('スキャン')!==-1)return chatDB_it['複合機'];
+  if(q.indexOf('VPN')!==-1||q.indexOf('自宅')!==-1||q.indexOf('リモート')!==-1)return chatDB_it['VPN'];
+  if(q.indexOf('共有フォルダ')!==-1||q.indexOf('閲覧権限')!==-1)return chatDB_it['共有フォルダ'];
+  return chatDB_it['default'];
+}
+
+var fbIdx={it:0,gen:0};var fbLogs=[];
+function addChat(ch,role,text,ref,esc){
+  var w=document.getElementById('cwel-'+ch);if(w)w.style.display='none';
+  var c=document.getElementById('chat-msgs-'+ch);var row=document.createElement('div');
+  row.className='mrow'+(role==='u'?' u':'');
+  var refHtml=ref?'<div class="ref">📎 参照元：<span class="ref-it">'+ref+'</span></div>':'';
+  var escHtml=esc?'<div class="esc-box"><div class="esc-t">🚨 判断に迷う場合は必ず保安センターに連絡してください</div>このような緊急性の高い事案は、保安エスカレーション画面でも自動的に検知・記録されます。</div>':'';
+  var fbHtml='';
+  if(role==='ai'){
+    var idx=fbIdx[ch]++;
+    var fid=ch+'-'+idx;
+    fbHtml='<div class="fb-wrap"><span class="fb-lbl">この回答は役に立ちましたか？</span>'
+      +'<button class="fb-btn good" id="fbg-'+fid+'" onclick="fbGood(\''+fid+'\')">👍 役に立った</button>'
+      +'<button class="fb-btn bad" id="fbb-'+fid+'" onclick="fbBad(\''+fid+'\')">👎 問題を報告</button>'
+      +'</div>';
+  }
+  row.innerHTML='<div class="mav" style="background:'+(role==='ai'?'var(--blue)':'#3A5A8C')+'">'+( role==='ai'?'AI':'冨')+'</div>'
+    +'<div class="mb '+role+'">'+text.replace(/\n/g,'<br>')+(role==='ai'?refHtml+escHtml:'')+'</div>'
+    +(role==='ai'?fbHtml:'');
+  c.appendChild(row);c.scrollTop=c.scrollHeight;
+}
+function addTyping(ch){
+  var c=document.getElementById('chat-msgs-'+ch);var row=document.createElement('div');
+  row.className='mrow';row.id='ty-'+ch;
+  row.innerHTML='<div class="mav" style="background:var(--blue)">AI</div><div class="mb ai"><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>';
+  c.appendChild(row);c.scrollTop=c.scrollHeight;
+}
+function sc(ch){
+  var i=document.getElementById('chat-in-'+ch);var q=i.value.trim();if(!q)return;
+  i.value='';i.style.height='';addChat(ch,'u',q,null,false);
+  document.getElementById('chat-send-'+ch).disabled=true;addTyping(ch);
+  setTimeout(function(){
+    var ty=document.getElementById('ty-'+ch);if(ty)ty.remove();
+    var ans=(ch==='it')?getAns_it(q):getAns_gen(q);
+    addChat(ch,'ai',ans[0],ans[1],ans[2]);
+    document.getElementById('chat-send-'+ch).disabled=false;
+  },1100);
+}
+function cs(ch,t){document.getElementById('chat-in-'+ch).value=t;sc(ch)}
+
+// FB
+var curFbId=null;var curReason='';
+function fbGood(fid){
+  var g=document.getElementById('fbg-'+fid);var b=document.getElementById('fbb-'+fid);
+  if(!g||g.classList.contains('on'))return;
+  g.classList.add('on','locked');b.classList.add('locked');
+  fbLogs.unshift({type:'good',time:new Date().toLocaleString('ja-JP')});
+  toast('👍 ありがとうございます！フィードバックを記録しました');
+}
+function fbBad(fid){
+  curFbId=fid;curReason='';
+  document.querySelectorAll('.fb-r').forEach(function(r){r.classList.remove('on')});
+  document.getElementById('fb-cin').value='';
+  document.getElementById('fb-submit').disabled=true;
+  document.getElementById('fb-overlay').classList.add('on');
+}
+function selR(btn,reason){
+  document.querySelectorAll('.fb-r').forEach(function(r){r.classList.remove('on')});
+  btn.classList.add('on');curReason=reason;
+  document.getElementById('fb-submit').disabled=false;
+}
+function closeFb(){document.getElementById('fb-overlay').classList.remove('on')}
+function submitFb(){
+  if(!curReason)return;
+  var comment=document.getElementById('fb-cin').value.trim();
+  var fid=curFbId;
+  var g=document.getElementById('fbg-'+fid);var b=document.getElementById('fbb-'+fid);
+  if(b)b.classList.add('on','locked');if(g)g.classList.add('locked');
+  fbLogs.unshift({type:'bad',time:new Date().toLocaleString('ja-JP'),reason:curReason,comment:comment});
+  renderFbLog();closeFb();
+  toast('👎 報告を受け付けました。ナレッジの改善に活用します。');
+}
+function renderFbLog(){
+  var c=document.getElementById('fb-log-container');
+  var empty=document.getElementById('fb-log-empty');
+  var countEl=document.getElementById('fb-log-count');
+  var badCount=fbLogs.filter(function(l){return l.type==='bad'}).length;
+  if(countEl)countEl.textContent=badCount+'件';
+  if(fbLogs.length===0){if(empty)empty.style.display='block';return}
+  if(empty)empty.style.display='none';
+  c.querySelectorAll('.fb-log-item').forEach(function(el){el.remove()});
+  fbLogs.forEach(function(log){
+    var div=document.createElement('div');div.className='fb-log-item '+(log.type==='bad'?'bad':'good');
+    if(log.type==='bad'){
+      div.innerHTML='<div class="fb-log-hd"><span class="fb-log-type bad">👎 問題を報告</span><span class="fb-log-time">'+log.time+'</span></div>'
+        +'<div class="fb-log-r">種類：'+log.reason+'</div>'
+        +(log.comment?'<div style="font-size:11px;color:var(--tm)">詳細：'+log.comment+'</div>':'')
+        +'<span class="fb-log-status">対応待ち</span>';
+    } else {
+      div.innerHTML='<div class="fb-log-hd"><span class="fb-log-type good">👍 役に立った</span><span class="fb-log-time">'+log.time+'</span></div>';
+    }
+    c.appendChild(div);
+  });
+}
+document.addEventListener('click',function(e){
+  if(e.target===document.getElementById('fb-overlay'))closeFb();
+  if(e.target===document.getElementById('cdOverlay'))closeCase();
+});
+
+// ===== SAFETY =====
+function sftab(id,btn){
+  document.querySelectorAll('.sftab').forEach(function(t){t.classList.remove('on')});
+  btn.classList.add('on');
+  document.getElementById('sftab-active').style.display=(id==='active')?'block':'none';
+  document.getElementById('sftab-done').style.display=(id==='done')?'block':'none';
+}
+var safetyOpenCount=2;
+function resolveAlert(id,lv){
+  var el=document.getElementById(id);
+  if(!el||el.classList.contains('lv-done'))return;
+  el.querySelector('.alert-lv').outerHTML='<span class="alert-lv done">✅ 対応完了にしました</span>';
+  el.classList.remove('lv-high','lv-mid');el.classList.add('lv-done');
+  el.querySelectorAll('.albtn').forEach(function(b){b.disabled=true});
+  safetyOpenCount--;
+  var badge=document.getElementById('safetyBadge');if(badge)badge.textContent=Math.max(safetyOpenCount,0);
+  var cnt=document.getElementById('sfCountActive');if(cnt)cnt.textContent=Math.max(safetyOpenCount,0);
+  toast('対応完了として記録しました');
+}
+var caseDB={
+  'A':{
+    title:'🔴 類似ケース：深夜帯の使用量急増',
+    sub:'過去6ヶ月で3件の類似アラートを検出',
+    body:'<div class="cd-sec"><div class="cd-sec-t">📍 鈴木様邸（今治市）— 6月20日対応</div><div class="cd-sec-bd">同様の深夜帯使用量急増を検知。現地確認の結果、給湯器の経年劣化による微小なガス漏れと判明。緊急止栓・修理対応まで18分で完了。</div></div>'
+      +'<div class="cd-sec"><div class="cd-sec-t">📍 渡辺様邸（松山市）— 4月3日対応</div><div class="cd-sec-bd">深夜の使用量急増を検知したが、現地確認の結果は給湯器の試運転（フィルター交換後の確認運転）によるものでガス漏れなしと判定。</div></div>'
+      +'<div class="cd-sec"><div class="cd-sec-t">📎 RAGからの参考情報</div><div class="cd-sec-bd">深夜帯の急増は給湯器の経年劣化が原因であるケースが過去事例の大半を占めています。まず架電確認、応答がない場合は現地急行を推奨します。</div></div>'
+  },
+  'B':{
+    title:'🟡 類似ケース：使用量ゼロ継続（高齢者世帯）',
+    sub:'過去6ヶ月で5件の類似アラートを検出',
+    body:'<div class="cd-sec"><div class="cd-sec-t">📍 高橋様邸（松山市）— 6月18日対応</div><div class="cd-sec-bd">使用量ゼロ継続を検知。ご家族に確認したところ、ご旅行で3日間不在であったことが判明。安否に問題なし。</div></div>'
+      +'<div class="cd-sec"><div class="cd-sec-t">📍 伊藤様邸（今治市）— 2月9日対応</div><div class="cd-sec-bd">使用量ゼロ継続を検知し、地域包括支援センターと連携して安否確認を実施。ご本人と接触でき、給湯器の故障で入浴をお控えになっていたことが判明。給湯器修理を案内。</div></div>'
+      +'<div class="cd-sec"><div class="cd-sec-t">📎 RAGからの参考情報</div><div class="cd-sec-bd">高齢者世帯の使用量ゼロ継続は、旅行等の一時的な不在のケースが多い一方、設備故障や安否に関わるケースもあるため、まずご家族への確認、応答がない場合は地域包括支援センターとの連携を推奨します。</div></div>'
+  }
+};
+function openCase(id){
+  var d=caseDB[id];if(!d)return;
+  document.getElementById('cdTitle').textContent=d.title;
+  document.getElementById('cdSub').textContent=d.sub;
+  document.getElementById('cdBody').innerHTML=d.body;
+  document.getElementById('cdOverlay').classList.add('on');
+}
+function closeCase(){document.getElementById('cdOverlay').classList.remove('on')}
+
+// ===== SUIKAN =====
+function assignSk(btn,name){
+  if(btn.disabled)return;
+  btn.disabled=true;btn.textContent='✅ 割り当て済み';
+  toast(name+' の商談を営業担当に割り当てました');
+}
+
+// ===== RESET =====
+function resetAll(){
+  document.getElementById('chat-msgs-it').innerHTML='<div class="cwel" id="cwel-it"><div class="cwel-ico">💻</div><div class="cwel-t">ITに関することは何でもお聞きください</div><div class="cwel-s">システムの操作方法・トラブル対応、パスワード・権限申請、社内ツールの使い方など。IT担当者への問い合わせをAIが即座にお答えします。</div><div class="suggs"><button class="sugg" onclick="cs(\'it\',\'グループウェアにログインできません。パスワードを忘れてしまいました\')">パスワードを忘れた（ログイン不可）</button><button class="sugg" onclick="cs(\'it\',\'新しく入社した社員のアカウント発行と権限設定の手順を教えてください\')">新入社員のアカウント発行</button><button class="sugg" onclick="cs(\'it\',\'複合機でスキャンしたPDFをメールに添付する方法を教えてください\')">複合機の使い方（スキャン）</button><button class="sugg" onclick="cs(\'it\',\'VPN接続ができません。自宅から社内システムに繋がらない\')">VPN接続トラブル</button><button class="sugg" onclick="cs(\'it\',\'共有フォルダの閲覧権限を追加してほしいです\')">共有フォルダの権限申請</button></div></div>';
+  document.getElementById('chat-in-it').value='';
+
+  document.getElementById('chat-msgs-gen').innerHTML='<div class="cwel" id="cwel-gen"><div class="cwel-ico">🧠</div><div class="cwel-t">何でもお聞きください</div><div class="cwel-s">保安規程・設備マニュアル・社内規程・申請手順など。誰が聞いても同じ正確な情報が、出典付きで即座に返ってきます。<br><span style="color:var(--pur);font-weight:700">※ PoCではIT問い合わせを中心にご確認いただき、効果検証の上でこの範囲へ拡張していきます。</span></div><div class="suggs"><button class="sugg urgent" onclick="cs(\'gen\',\'ガスメーターにエラーコードE-03が出ています。どう対応すればいいですか？\')">⚠ ガスメーターのエラー対応</button><button class="sugg" onclick="cs(\'gen\',\'給湯器の定期点検で確認すべき項目を教えてください\')">給湯器の定期点検手順</button><button class="sugg" onclick="cs(\'gen\',\'液化石油ガス法の改正で保安業務の報告義務が変わったと聞きました\')">法令改正の対応状況</button><button class="sugg" onclick="cs(\'gen\',\'お客様からガス代が急に高くなったという連絡がありました\')">料金急増のお問い合わせ対応</button><button class="sugg" onclick="cs(\'gen\',\'有給休暇を取りたいのですが申請方法を教えてください\')">有給休暇の申請方法</button></div></div>';
+  document.getElementById('chat-in-gen').value='';
+
+  fbIdx={it:0,gen:0};fbLogs=[];renderFbLog();
+
+  // safety
+  safetyOpenCount=2;
+  var badge=document.getElementById('safetyBadge');if(badge)badge.textContent='2';
+  var cnt=document.getElementById('sfCountActive');if(cnt)cnt.textContent='2';
+  ['alertA','alertB'].forEach(function(id,i){
+    var el=document.getElementById(id);if(!el)return;
+    el.classList.remove('lv-done');el.classList.add(i===0?'lv-high':'lv-mid');
+    var lv=el.querySelector('.alert-lv');
+    if(lv){
+      if(i===0)lv.outerHTML='<span class="alert-lv high">🔴 緊急（ガス漏れ疑い）</span>';
+      else lv.outerHTML='<span class="alert-lv mid">🟡 要確認（使用量ゼロ継続）</span>';
+    }
+    el.querySelectorAll('.albtn').forEach(function(b){b.disabled=false});
+  });
+  document.querySelectorAll('.sftab')[0].classList.add('on');
+  document.querySelectorAll('.sftab')[1].classList.remove('on');
+  document.getElementById('sftab-active').style.display='block';
+  document.getElementById('sftab-done').style.display='none';
+
+  // suikan
+  document.querySelectorAll('.skbtn.p').forEach(function(b){b.disabled=false;b.textContent='営業担当に割り当てる'});
+
+  showPg('home',null);
+  document.querySelectorAll('.nav')[0].classList.add('on');
+  toast('デモをリセットしました');
+}
+</script>
+</body>
+</html>
